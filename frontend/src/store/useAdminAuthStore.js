@@ -10,6 +10,7 @@ export const useAdminAuthStore = create((set) => ({
   loading: false,
   error: null,
   checked: false,
+  sessionError: null,
 
   loginAdmin: async ({ email, password }) => {
     const version = ++authVersion;
@@ -17,6 +18,7 @@ export const useAdminAuthStore = create((set) => ({
     set({
       loading: true,
       error: null,
+      sessionError: null,
     });
 
     try {
@@ -32,6 +34,7 @@ export const useAdminAuthStore = create((set) => ({
         loading: false,
         checked: true,
         error: null,
+        sessionError: null,
       });
 
       toast.success("Welcome back, Admin!");
@@ -58,21 +61,27 @@ export const useAdminAuthStore = create((set) => ({
 
     authRequest = (async () => {
       try {
-        const { data } = await api.get("/admin-auth/me");
+        const { data } = await api.get("/admin-auth/session");
 
         if (version !== authVersion) return;
 
         set({
-          admin: data.admin,
+          admin: data.authenticated ? data.admin : null,
           checked: true,
-          error: null,
+          sessionError: null,
         });
-      } catch {
+      } catch (error) {
         if (version !== authVersion) return;
+
+        const status = error.response?.status;
 
         set({
           admin: null,
           checked: true,
+          sessionError:
+            status === 401 || status === 403
+              ? null
+              : "Unable to verify admin session.",
         });
       } finally {
         authRequest = null;
@@ -83,24 +92,29 @@ export const useAdminAuthStore = create((set) => ({
   },
 
   logoutAdmin: async () => {
-    ++authVersion;
+    const version = ++authVersion;
 
     try {
       set({ loading: true });
 
       await api.post("/admin-auth/logout");
 
+      if (version !== authVersion) return false;
+
       set({
         admin: null,
         checked: true,
         loading: false,
         error: null,
+        sessionError: null,
       });
 
       toast.success("Logged out successfully");
 
       return true;
     } catch (error) {
+      if (version !== authVersion) return false;
+
       set({ loading: false });
 
       toast.error(error.userMessage || "Logout failed");
