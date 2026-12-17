@@ -1,114 +1,145 @@
-import { useAdminAuthStore } from "../../store/useAdminAuthStore";
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import SidebarItem from "./SidebarItem";
+
 import {
+  Bot,
   MessageSquare,
   LayoutDashboard,
   HelpCircle,
+  GraduationCap,
   Newspaper,
   Calendar,
   Settings,
-  BotMessageSquare,
-  Sparkles,
-  ChevronLeft,
-  GraduationCap,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ShieldCheck,
+  X,
 } from "lucide-react";
 
-const AdminSidebar = ({ closeMobile }) => {
-  const { logoutAdmin } = useAdminAuthStore();
+import { useAdminAuthStore } from "../../store/useAdminAuthStore";
+import { useChatStore } from "../../store/useChatStore";
+
+import SidebarItem from "./SidebarItem";
+
+const navigation = [
+  {
+    icon: LayoutDashboard,
+    label: "Dashboard",
+    to: "/dashboard",
+  },
+  {
+    icon: MessageSquare,
+    label: "Campus chat",
+    to: "/chat",
+  },
+  {
+    icon: HelpCircle,
+    label: "Knowledge base",
+    to: "/faqs",
+  },
+  {
+    icon: GraduationCap,
+    label: "University info",
+    to: "/university",
+  },
+  {
+    icon: Newspaper,
+    label: "News & notices",
+    to: "/news",
+  },
+  {
+    icon: Calendar,
+    label: "Events",
+    to: "/events",
+  },
+];
+
+const AdminSidebar = ({
+  collapsed = false,
+  toggleSidebar,
+  closeMobile,
+  mobile = false,
+}) => {
   const navigate = useNavigate();
 
-  const [collapsed, setCollapsed] = useState(false);
+  const { admin, logoutAdmin, loading } = useAdminAuthStore();
 
-  /* ✅ Auto collapse on resize */
-  useEffect(() => {
-    const handleResize = () => {
-      setCollapsed(window.innerWidth < 1024);
-    };
+  const newChat = useChatStore((state) => state.newChat);
 
-    handleResize(); // initial
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  const handleLogout = async () => {
+    const success = await logoutAdmin();
+
+    if (success) {
+      newChat();
+      closeMobile?.();
+      navigate("/admin-login", { replace: true });
+    }
+  };
 
   return (
-    <aside
-      className={`
-        ${collapsed ? "w-20" : "w-64"}
-        h-full bg-[#0a0518]
-        border-r border-white/10
-        flex flex-col p-4
-        transition-all duration-300
-      `}
-    >
-      {/* Logo */}
-      <div className="flex items-center gap-3 mb-10 px-2">
-        <div className="relative shrink-0">
-          <div className="bg-linear-to-br from-cyan-400 to-purple-600 p-2 rounded-xl">
-            <BotMessageSquare size={24} className="text-white" />
-          </div>
-          <Sparkles
-            size={14}
-            className="absolute -top-1 -right-1 text-cyan-300 animate-pulse"
-          />
-        </div>
-
+    <aside className="flex h-full w-full flex-col bg-campus-sidebar/95 backdrop-blur-2xl">
+      <div
+        className={`flex h-19 shrink-0 items-center ${
+          collapsed ? "justify-center" : "justify-between px-5"
+        }`}
+      >
         {!collapsed && (
-          <div>
-            <h1 className="text-lg font-extrabold bg-linear-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
-              CampusBot
-            </h1>
-            <p className="text-[11px] text-gray-400">Admin Panel</p>
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-linear-to-br from-blue-500 to-cyan-500 shadow-lg shadow-blue-500/15">
+              <Bot size={23} className="text-white" />
+            </div>
+
+            <div>
+              <h1 className="text-[17px] font-bold tracking-tight text-white">
+                Campus<span className="text-blue-400">Bot</span>
+              </h1>
+
+              <p className="text-[11px] text-slate-400">Admin workspace</p>
+            </div>
           </div>
         )}
+
+        <button
+          onClick={mobile ? closeMobile : toggleSidebar}
+          aria-label={mobile ? "Close sidebar" : "Toggle sidebar"}
+          className="rounded-lg p-2 text-slate-400 hover:bg-white/5 hover:text-white"
+        >
+          {mobile ? (
+            <X size={20} />
+          ) : collapsed ? (
+            <PanelLeftOpen size={20} />
+          ) : (
+            <PanelLeftClose size={19} />
+          )}
+        </button>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 space-y-2">
-        <SidebarItem
-          icon={MessageSquare}
-          label="Chat"
-          to="/chat"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
-        <SidebarItem
-          icon={LayoutDashboard}
-          label="Dashboard"
-          to="/dashboard"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
-        <SidebarItem
-          icon={HelpCircle}
-          label="FAQs"
-          to="/faqs"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
-        <SidebarItem
-          icon={GraduationCap}
-          label="University Info"
-          to="/university"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
-        <SidebarItem
-          icon={Newspaper}
-          label="News"
-          to="/news"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
-        <SidebarItem
-          icon={Calendar}
-          label="Events"
-          to="/events"
-          collapsed={collapsed}
-          onClick={closeMobile}
-        />
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 lg:px-3">
+        {!collapsed && (
+          <p className="px-3 pt-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500 lg:pt-5 lg:pb-3 lg:text-[11px]">
+            Workspace
+          </p>
+        )}
+
+        <nav className="space-y-1.5">
+          {navigation.map((item) => (
+            <SidebarItem
+              key={item.to}
+              {...item}
+              collapsed={collapsed}
+              onClick={closeMobile}
+            />
+          ))}
+        </nav>
+
+      <div className="my-2 border-t border-white/8 lg:my-5" />
+
+        {!collapsed && (
+          <p className="px-3 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+            System
+          </p>
+        )}
+
         <SidebarItem
           icon={Settings}
           label="Settings"
@@ -116,36 +147,41 @@ const AdminSidebar = ({ closeMobile }) => {
           collapsed={collapsed}
           onClick={closeMobile}
         />
+      </div>
 
-        {/* Logout */}
+      <div className="shrink-0 border-t border-white/8 p-3">
+        {!collapsed && (
+          <div className="mb-3 flex items-center gap-3 rounded-xl border border-blue-500/10 bg-blue-500/5 p-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-blue-400">
+              <ShieldCheck size={21} />
+            </div>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-white">
+                {admin?.name || "Administrator"}
+              </p>
+
+              <p className="truncate text-[11px] text-slate-400">
+                {admin?.email}
+              </p>
+            </div>
+          </div>
+        )}
+
         <button
-          onClick={async () => {
-            await logoutAdmin();
-            navigate("/admin-login");
-          }}
-          className="
-            mt-4 flex items-center gap-2
-            text-red-400 hover:text-red-300
-            px-3 py-2 rounded-lg
-            hover:bg-white/5
-            transition
-          "
+          onClick={handleLogout}
+          disabled={loading}
+          title="Sign out"
+          aria-label="Sign out"
+          className={`flex w-full items-center rounded-xl px-3 py-3 text-sm text-red-400 hover:bg-red-500/10 ${
+            collapsed ? "justify-center" : "gap-3"
+          }`}
         >
-          <LogOut size={16} />
-          {!collapsed && <span className="text-sm">Logout</span>}
-        </button>
-      </nav>
+          <LogOut size={18} />
 
-      {/* Collapse Toggle */}
-      <button
-        onClick={() => setCollapsed((c) => !c)}
-        className="mt-auto p-2 rounded-full hover:bg-white/5 flex justify-center"
-      >
-        <ChevronLeft
-          size={20}
-          className={`transition-transform ${collapsed ? "rotate-180" : ""}`}
-        />
-      </button>
+          {!collapsed && <span>{loading ? "Signing out..." : "Sign out"}</span>}
+        </button>
+      </div>
     </aside>
   );
 };

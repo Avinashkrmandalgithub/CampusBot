@@ -1,50 +1,120 @@
 import { create } from "zustand";
-import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 
-const API = import.meta.env.VITE_API_URL;
+let requestVersion = 0;
 
-export const useNewsStore = create((set) => ({
+export const useNewsStore = create((set, get) => ({
   news: [],
   loading: false,
+  actionLoading: false,
+  error: null,
 
   fetchNews: async () => {
+    const version = ++requestVersion;
+
     try {
-      set({ loading: true });
-      const res = await axios.get(`${API}/api/news`, {
-        withCredentials: true,
+      set({ loading: true, error: null });
+
+      const { data } = await api.get("/news");
+
+      if (version !== requestVersion) return;
+
+      set({
+        news: Array.isArray(data) ? data : data.news || [],
+        loading: false,
       });
-      set({ news: res.data });
-    } catch (err) {
-      console.error("Fetch news failed", err);
-    } finally {
-      set({ loading: false });
+    } catch (error) {
+      if (version !== requestVersion) return;
+
+      set({
+        loading: false,
+        error: error.userMessage || "Unable to load notices.",
+      });
     }
   },
 
-  addNews: async (data) => {
-    const res = await axios.post(`${API}/api/news`, data, {
-      withCredentials: true,
-    });
-    set((state) => ({
-      news: [res.data.news, ...state.news],
-    }));
+  addNews: async (payload) => {
+    if (get().actionLoading) return false;
+
+    try {
+      set({ actionLoading: true });
+
+      const { data } = await api.post("/news", payload);
+
+      ++requestVersion;
+
+      set((state) => ({
+        news: [data.news, ...state.news],
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("Notice created successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to create notice.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 
-  updateNews: async (id, data) => {
-    const res = await axios.put(`${API}/api/news/${id}`, data, {
-      withCredentials: true,
-    });
-    set((state) => ({
-      news: state.news.map((n) => (n._id === id ? res.data.news : n)),
-    }));
+  updateNews: async (id, payload) => {
+    if (get().actionLoading) return false;
+
+    try {
+      set({ actionLoading: true });
+
+      const { data } = await api.put(`/news/${id}`, payload);
+
+      ++requestVersion;
+
+      set((state) => ({
+        news: state.news.map((item) => (item._id === id ? data.news : item)),
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("Notice updated successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to update notice.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 
   deleteNews: async (id) => {
-    await axios.delete(`${API}/api/news/${id}`, {
-      withCredentials: true,
-    });
-    set((state) => ({
-      news: state.news.filter((n) => n._id !== id),
-    }));
+    if (get().actionLoading) return false;
+
+    try {
+      set({ actionLoading: true });
+
+      await api.delete(`/news/${id}`);
+
+      ++requestVersion;
+
+      set((state) => ({
+        news: state.news.filter((item) => item._id !== id),
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("Notice deleted successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to delete notice.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 }));

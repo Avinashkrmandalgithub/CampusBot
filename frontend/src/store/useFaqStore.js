@@ -1,63 +1,123 @@
 import { create } from "zustand";
-import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
+let requestVersion = 0;
 
-export const useFaqStore = create((set) => ({
-  loading: false,
-  error: null,
+export const useFaqStore = create((set, get) => ({
   faqs: [],
+  loading: false,
+  actionLoading: false,
+  error: null,
 
   fetchFaqs: async () => {
-    set({ loading: true });
+    const version = ++requestVersion;
+
     try {
-      const res = await axios.get(`${API_URL}/api/admin/faqs`, {
-        withCredentials: true,
+      set({
+        loading: true,
+        error: null,
       });
-      set({ faqs: res.data, loading: false });
-    } catch {
-      set({ error: "Failed to load FAQs", loading: false });
+
+      const { data } = await api.get("/admin/faqs");
+
+      if (version !== requestVersion) return;
+
+      set({
+        faqs: data,
+        loading: false,
+      });
+    } catch (error) {
+      if (version !== requestVersion) return;
+
+      set({
+        error: error.userMessage || "Unable to load FAQs.",
+        loading: false,
+      });
     }
   },
 
-  addFaq: async (data) => {
-    set({ loading: true });
-    const res = await axios.post(
-      `${API_URL}/api/admin/add-faq`,
-      data,
-      { withCredentials: true }
-    );
-    set((s) => ({ faqs: [res.data.faq, ...s.faqs], loading: false }));
-    return true;
+  addFaq: async (payload) => {
+    if (get().actionLoading) return false;
+
+    try {
+      set({ actionLoading: true });
+
+      const { data } = await api.post("/admin/add-faq", payload);
+
+      ++requestVersion;
+
+      set((state) => ({
+        faqs: [data.faq, ...state.faqs],
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("FAQ added successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to add FAQ.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 
-  // ✏️ EDIT FAQ
-  updateFaq: async (id, data) => {
-    set({ loading: true });
-    const res = await axios.put(
-      `${API_URL}/api/admin/update-faq/${id}`,
-      data,
-      { withCredentials: true }
-    );
+  updateFaq: async (id, payload) => {
+    if (get().actionLoading) return false;
 
-    set((state) => ({
-      faqs: state.faqs.map((f) =>
-        f._id === id ? res.data.faq : f
-      ),
-      loading: false,
-    }));
+    try {
+      set({ actionLoading: true });
+
+      const { data } = await api.put(`/admin/update-faq/${id}`, payload);
+
+      ++requestVersion;
+
+      set((state) => ({
+        faqs: state.faqs.map((faq) => (faq._id === id ? data.faq : faq)),
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("FAQ updated successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to update FAQ.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 
-  // 🗑️ DELETE FAQ
   deleteFaq: async (id) => {
-    await axios.delete(
-      `${API_URL}/api/admin/delete-faq/${id}`,
-      { withCredentials: true }
-    );
+    if (get().actionLoading) return false;
 
-    set((state) => ({
-      faqs: state.faqs.filter((f) => f._id !== id),
-    }));
+    try {
+      set({ actionLoading: true });
+
+      await api.delete(`/admin/delete-faq/${id}`);
+
+      ++requestVersion;
+
+      set((state) => ({
+        faqs: state.faqs.filter((faq) => faq._id !== id),
+        loading: false,
+        error: null,
+      }));
+
+      toast.success("FAQ deleted successfully.");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Unable to delete FAQ.");
+
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 }));
-

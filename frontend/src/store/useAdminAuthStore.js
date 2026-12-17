@@ -1,10 +1,9 @@
 import { create } from "zustand";
-import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
-
-// ensure cookies always sent
-axios.defaults.withCredentials = true;
+let authRequest = null;
+let authVersion = 0;
 
 export const useAdminAuthStore = create((set) => ({
   admin: null,
@@ -12,45 +11,103 @@ export const useAdminAuthStore = create((set) => ({
   error: null,
   checked: false,
 
-  // LOGIN
   loginAdmin: async ({ email, password }) => {
-    try {
-      set({ loading: true, error: null });
+    const version = ++authVersion;
 
-      const res = await axios.post(`${API_URL}/api/admin-auth/login`, {
-        email,
+    set({
+      loading: true,
+      error: null,
+    });
+
+    try {
+      const { data } = await api.post("/admin-auth/login", {
+        email: email.trim().toLowerCase(),
         password,
       });
 
+      if (version !== authVersion) return false;
+
       set({
-        admin: res.data.admin,
+        admin: data.admin,
         loading: false,
         checked: true,
+        error: null,
       });
 
+      toast.success("Welcome back, Admin!");
+
       return true;
-    } catch (err) {
+    } catch (error) {
+      if (version !== authVersion) return false;
+
       set({
+        admin: null,
         loading: false,
-        error: err.response?.data?.error || "Admin login failed",
         checked: true,
+        error: error.userMessage || "Login failed",
       });
+
       return false;
     }
   },
 
-  //  RESTORE SESSION ON REFRESH
   checkAuth: async () => {
-    try {
-      const res = await axios.get(`${API_URL}/api/admin-auth/me`);
-      set({ admin: res.data.admin, checked: true });
-    } catch {
-      set({ admin: null, checked: true });
-    }
+    if (authRequest) return authRequest;
+
+    const version = authVersion;
+
+    authRequest = (async () => {
+      try {
+        const { data } = await api.get("/admin-auth/me");
+
+        if (version !== authVersion) return;
+
+        set({
+          admin: data.admin,
+          checked: true,
+          error: null,
+        });
+      } catch {
+        if (version !== authVersion) return;
+
+        set({
+          admin: null,
+          checked: true,
+        });
+      } finally {
+        authRequest = null;
+      }
+    })();
+
+    return authRequest;
   },
 
   logoutAdmin: async () => {
-    await axios.post(`${API_URL}/api/admin-auth/logout`);
-    set({ admin: null, checked: true });
+    ++authVersion;
+
+    try {
+      set({ loading: true });
+
+      await api.post("/admin-auth/logout");
+
+      set({
+        admin: null,
+        checked: true,
+        loading: false,
+        error: null,
+      });
+
+      toast.success("Logged out successfully");
+
+      return true;
+    } catch (error) {
+      set({ loading: false });
+
+      toast.error(error.userMessage || "Logout failed");
+
+      return false;
+    }
   },
+
+  clearError: () => set({ error: null }),
 }));

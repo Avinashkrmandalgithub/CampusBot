@@ -1,93 +1,120 @@
 import { create } from "zustand";
-import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
+let requestVersion = 0;
 
 export const useUniversityStore = create((set, get) => ({
   info: [],
   loading: false,
+  actionLoading: false,
   error: null,
 
-  // fetch
   fetchInfo: async () => {
-    set({ loading: true, error: null });
+    const version = ++requestVersion;
 
     try {
-      const res = await axios.get(`${API_URL}/api/university`);
-      set({
-        info: res.data.data || [],
-        loading: false,
-      });
-    } catch (err) {
-      set({
-        loading: false,
-        error: err?.response?.data?.error || "Failed to load university info",
-      });
+      set({ loading: true, error: null });
+
+      const { data } = await api.get("/university");
+
+      if (!Array.isArray(data.data)) {
+        throw new Error("Invalid university response");
+      }
+
+      if (version === requestVersion) {
+        set({ info: data.data });
+      }
+    } catch (error) {
+      if (version === requestVersion) {
+        set({
+          error: error.userMessage || "Failed to load knowledge base",
+        });
+      }
+    } finally {
+      if (version === requestVersion) {
+        set({ loading: false });
+      }
     }
   },
 
-  /* add */
-  addInfo: async (data) => {
-    set({ loading: true, error: null });
+  addInfo: async (payload) => {
+    if (get().actionLoading) return false;
 
     try {
-      const res = await axios.post(`${API_URL}/api/university`, data);
+      set({ actionLoading: true });
 
-      // 🔥 Optimistic update (no refetch needed)
-      set((state) => ({
-        info: [res.data.data, ...state.info],
-        loading: false,
-      }));
-    } catch (err) {
-      set({
-        loading: false,
-        error: err?.response?.data?.error || "Failed to add info",
-      });
-    }
-  },
+      const { data } = await api.post("/university", payload);
 
-  /* update */
-  updateInfo: async (id, data) => {
-    set({ loading: true, error: null });
-
-    try {
-      const res = await axios.put(`${API_URL}/api/university/${id}`, data);
+      requestVersion++;
 
       set((state) => ({
-        info: state.info.map((item) =>
-          item._id === id ? res.data.data : item
-        ),
+        info: [data.data, ...state.info],
         loading: false,
       }));
-    } catch (err) {
-      set({
-        loading: false,
-        error: err?.response?.data?.error || "Failed to update info",
-      });
+
+      toast.success("Knowledge entry added");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to add information");
+      return false;
+    } finally {
+      set({ actionLoading: false });
     }
   },
 
-  /* delete */
+  updateInfo: async (id, payload) => {
+    if (get().actionLoading) return false;
+
+    try {
+      set({ actionLoading: true });
+
+      const { data } = await api.put(`/university/${id}`, payload);
+
+      requestVersion++;
+
+      set((state) => ({
+        info: state.info.map((item) => (item._id === id ? data.data : item)),
+        loading: false,
+      }));
+
+      toast.success("Knowledge entry updated");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to update information");
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
+  },
+
   deleteInfo: async (id) => {
-    set({ error: null });
-
-    // ⚡ Optimistic delete
-    const prev = get().info;
-    set((state) => ({
-      info: state.info.filter((i) => i._id !== id),
-    }));
+    if (get().actionLoading) return false;
 
     try {
-      await axios.delete(`${API_URL}/api/university/${id}`);
-    } catch (err) {
-      // rollback if delete fails
-      set({
-        info: prev,
-        error: "Failed to delete info",
-      });
+      set({ actionLoading: true });
+
+      await api.delete(`/university/${id}`);
+
+      requestVersion++;
+
+      set((state) => ({
+        info: state.info.filter((item) => item._id !== id),
+        loading: false,
+      }));
+
+      toast.success("Knowledge entry deleted");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to delete information");
+      return false;
+    } finally {
+      set({ actionLoading: false });
     }
   },
 
-  /* helper */
   clearError: () => set({ error: null }),
 }));

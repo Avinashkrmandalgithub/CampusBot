@@ -1,60 +1,80 @@
-const updates = [
-  ["News", "Semester Results Announced", "2 hours ago", "purple"],
-  ["Event", "Tech Fest 2025 Registration Open", "5 hours ago", "cyan"],
-  ["FAQ", "Updated Fee Payment Process", "1 day ago", "gray"],
-  ["News", "New Library Hours", "2 days ago", "purple"],
-];
+import { History } from "lucide-react";
+import { useAnalyticsStore } from "../../store/useAnalyticsStore";
 
-const badgeStyles = {
-  purple: "bg-purple-500/20 text-purple-300 border border-purple-400/30",
-  cyan: "bg-cyan-500/20 text-cyan-300 border border-cyan-400/30",
-  gray: "bg-white/10 text-gray-300 border border-white/20",
+const styles = {
+  FAQ: "bg-blue-500/10 text-blue-400",
+  Event: "bg-amber-500/10 text-amber-400",
+  News: "bg-cyan-500/10 text-cyan-400",
+  University: "bg-violet-500/10 text-violet-400",
 };
 
 const RecentUpdates = () => {
+  const updates = useAnalyticsStore(
+    (state) => state.dashboard?.recentUpdates
+  );
+
+  const data = (updates || []).slice(0, 6);
+
   return (
-    <section
-      className="
-        bg-white/5
-        border border-white/10
-        rounded-xl
-        p-4 sm:p-5
-        flex flex-col
-      "
-    >
-      {/* Header */}
-      <h3 className="text-lg font-semibold mb-4">Recent Updates</h3>
+    <section className="min-w-0 rounded-2xl border border-white/8 bg-[#101827]/80 p-5 sm:p-6">
+      <div className="mb-5">
+        <div className="flex items-center gap-2">
+          <History size={19} className="text-blue-400" />
 
-      {/* List */}
-      <ul className="space-y-4 text-sm">
-        {updates.map(([tag, text, time, color], i) => (
-          <li
-            key={i}
-            className="
-              flex flex-col gap-2
-              sm:flex-row sm:items-center sm:justify-between
-              border-b border-white/5 pb-3 last:border-none last:pb-0
-            "
-          >
-            {/* Left */}
-            <div className="flex items-center gap-2 min-w-0">
-              <span
-                className={`
-                  text-xs px-2 py-0.5 rounded-full shrink-0
-                  ${badgeStyles[color]}
-                `}
-              >
-                {tag}
+          <h3 className="font-semibold text-white">
+            Recent updates
+          </h3>
+        </div>
+
+        <p className="mt-1.5 text-xs text-slate-500">
+          Latest changes to campus content
+        </p>
+      </div>
+
+      {!data.length ? (
+        <p className="py-14 text-center text-sm text-slate-500">
+          No updates available.
+        </p>
+      ) : (
+        <div className="divide-y divide-white/5">
+          {data.map((item) => (
+            <div
+              key={`${item.type}-${item.id}`}
+              className="flex items-center justify-between gap-3 py-3.5"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-medium ${
+                    styles[item.type] ||
+                    "bg-slate-500/10 text-slate-400"
+                  }`}
+                >
+                  {item.type}
+                </span>
+
+                <p
+                  title={item.title}
+                  className="truncate text-sm text-slate-300"
+                >
+                  {item.title}
+                </p>
+              </div>
+
+              <span className="shrink-0 text-[11px] text-slate-500">
+                {new Date(item.updatedAt).toLocaleDateString(
+                  "en-IN",
+                  {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    timeZone: "Asia/Kolkata",
+                  }
+                )}
               </span>
-
-              <span className="text-gray-200 truncate">{text}</span>
             </div>
-
-            {/* Right */}
-            <span className="text-xs text-gray-400 shrink-0">{time}</span>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </div>
+      )}
     </section>
   );
 };

@@ -1,74 +1,74 @@
 import {
-  BotMessageSquare,
-  Sparkles,
-  Newspaper,
-  CreditCard,
-  Calendar,
-  MessageSquare,
+  Bot,
+  Volume2,
+  VolumeX,
+  SquarePen,
 } from "lucide-react";
 
-const QuickAction = ({ icon: Icon, label }) => (
-  <button
-    className="
-      group flex items-center gap-1.5
-      border border-white/10
-      px-3 py-1.5 rounded-md
-      text-white text-xs
-      transition-all duration-200
-      hover:border-cyan-400 hover:bg-white/10
-    "
-  >
-    <Icon size={14} className="text-cyan-400" />
-    <span className="hidden sm:inline">{label}</span>
-  </button>
-);
+import { useChatStore } from "../../store/useChatStore";
+import { useAdminAuthStore } from "../../store/useAdminAuthStore";
 
 const ChatHeader = () => {
+  const {
+    conversationTitle,
+    voiceEnabled,
+    toggleVoice,
+    newChat,
+    loading,
+  } = useChatStore();
+
+  const admin = useAdminAuthStore((state) => state.admin);
+
   return (
-    <div className="sticky top-0 z-20 px-3 sm:px-4">
-      <header
-        className="
-      max-w-6xl mx-auto
-      bg-[#0a0518]/70 backdrop-blur-xl
-      border border-white/10
-      rounded-xl
-      px-3 py-2 sm:px-4 sm:py-3
-      shadow-lg shadow-black/30
-    "
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          {/* Bot Info */}
-          <div className="flex items-center gap-3">
-            <div className="relative shrink-0">
-              <div className="bg-linear-to-br from-cyan-400 to-purple-600 p-1.5 rounded-lg">
-                <BotMessageSquare size={20} className="text-white" />
-              </div>
-              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 border border-[#0a0518] rounded-full" />
-            </div>
-
-            <div className="leading-tight">
-              <h2 className="flex items-center gap-1.5 text-sm font-extrabold">
-                <span className="bg-linear-to-r from-cyan-400 via-purple-400 to-pink-400 bg-clip-text text-transparent animate-gradient">
-                  CampusBot
-                </span>
-                <Sparkles size={12} className="text-cyan-400 animate-pulse" />
-              </h2>
-              <p className="text-[10px] text-gray-400 hidden sm:block">
-                Brainware University AI Assistant
-              </p>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="flex gap-2 flex-wrap">
-            <QuickAction icon={Newspaper} label="Exams" />
-            <QuickAction icon={CreditCard} label="Fees" />
-            <QuickAction icon={Calendar} label="Events" />
-            <QuickAction icon={MessageSquare} label="Admissions" />
-          </div>
+    <header className="hidden h-16 shrink-0 items-center justify-between gap-4 border-b border-white/6 bg-campus-bg/50 px-6 backdrop-blur-xl lg:flex xl:h-17 xl:px-8">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/15 bg-blue-500/10">
+          <Bot size={22} className="text-blue-400" />
         </div>
-      </header>
-    </div>
+
+        <div className="min-w-0">
+          <h2 className="max-w-[45vw] truncate text-sm font-semibold text-slate-100">
+            {conversationTitle || "Campus Assistant"}
+          </h2>
+
+          <p className="mt-0.5 text-xs text-slate-400">
+            {loading
+              ? "Generating response..."
+              : "Brainware University"}
+          </p>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          onClick={toggleVoice}
+          title={voiceEnabled ? "Disable voice" : "Enable voice"}
+          aria-label="Toggle voice responses"
+          aria-pressed={voiceEnabled}
+          className={`flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+            voiceEnabled
+              ? "border-blue-500/25 bg-blue-500/10 text-blue-400"
+              : "border-white/8 text-slate-400 hover:bg-white/5 hover:text-white"
+          }`}
+        >
+          {voiceEnabled ? (
+            <Volume2 size={18} />
+          ) : (
+            <VolumeX size={18} />
+          )}
+        </button>
+
+        {admin && (
+          <button
+            onClick={newChat}
+            className="flex items-center gap-2 rounded-xl border border-white/8 bg-white/3 px-4 py-2.5 text-sm text-slate-300 hover:bg-white/10"
+          >
+            <SquarePen size={16} />
+            New chat
+          </button>
+        )}
+      </div>
+    </header>
   );
 };
 

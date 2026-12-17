@@ -1,28 +1,56 @@
+import { TrendingUp } from "lucide-react";
+
+import { useAnalyticsStore } from "../../store/useAnalyticsStore";
 import ProgressRow from "./ProgressRow";
 
 const TopQueries = () => {
-  return (
-    <div
-      className="
-        bg-white/5
-        border border-white/10
-        rounded-xl
-        p-4 sm:p-5
-        flex flex-col
-      "
-    >
-      <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
-        Top Queries
-      </h3>
+  const queries = useAnalyticsStore(
+    (state) => state.dashboard?.topQueries
+  );
 
-      <div className="space-y-3 sm:space-y-4">
-        <ProgressRow label="Exam schedule" value={45} />
-        <ProgressRow label="Fee payment" value={38} />
-        <ProgressRow label="Admission process" value={32} />
-        <ProgressRow label="Hostel facilities" value={28} />
-        <ProgressRow label="Placement info" value={24} />
+  const data = (queries || []).slice(0, 6);
+
+  const max = Math.max(
+    1,
+    ...data.map((item) => item.count)
+  );
+
+  return (
+    <section className="min-w-0 rounded-2xl border border-white/8 bg-[#101827]/80 p-5 sm:p-6">
+      <div className="mb-6">
+        <div className="flex items-center gap-2">
+          <TrendingUp
+            size={19}
+            className="text-cyan-400"
+          />
+
+          <h3 className="font-semibold text-white">
+            Most asked questions
+          </h3>
+        </div>
+
+        <p className="mt-1.5 text-xs text-slate-500">
+          Frequently asked questions this week
+        </p>
       </div>
-    </div>
+
+      {data.length ? (
+        <div className="space-y-5">
+          {data.map((item, index) => (
+            <ProgressRow
+              key={`${item.question}-${index}`}
+              label={item.question}
+              value={item.count}
+              max={max}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="py-14 text-center text-sm text-slate-500">
+          No questions recorded yet.
+        </div>
+      )}
+    </section>
   );
 };
 

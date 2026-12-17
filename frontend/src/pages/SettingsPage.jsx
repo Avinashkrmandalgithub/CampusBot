@@ -1,170 +1,295 @@
-import {
-  Settings as SettingsIcon,
-  Globe,
-  Bell,
-  ShieldCheck,
-  Palette,
-  Save,
-  RotateCcw,
-} from "lucide-react";
 import { useState } from "react";
 
-const Toggle = ({ enabled, onChange }) => (
+import {
+  Settings2,
+  Volume2,
+  Palette,
+  MessageSquare,
+  RotateCcw,
+  Save,
+  Check,
+  Globe,
+  AudioLines,
+} from "lucide-react";
+
+import toast from "react-hot-toast";
+
+import { useSettingsStore } from "../store/useSettingsStore";
+import { useChatStore } from "../store/useChatStore";
+
+const Toggle = ({ enabled, onChange, label }) => (
   <button
+    type="button"
+    role="switch"
+    aria-label={label}
+    aria-checked={enabled}
     onClick={onChange}
-    className={`w-11 h-6 rounded-full relative transition ${
-      enabled ? "bg-purple-600" : "bg-white/10"
+    className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+      enabled ? "bg-blue-500" : "bg-slate-700"
     }`}
   >
     <span
-      className={`absolute top-1 w-4 h-4 rounded-full bg-white transition ${
-        enabled ? "left-6" : "left-1"
+      className={`absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-white transition-transform duration-200 ${
+        enabled ? "translate-x-5" : "translate-x-0"
       }`}
-    />
+    >
+      {enabled && <Check size={11} className="text-blue-600" />}
+    </span>
   </button>
 );
 
-const Card = ({ icon: Icon, title, desc, children }) => (
-  <div className="bg-white/5 border border-white/10 rounded-xl p-5 space-y-4">
-    <div className="flex items-center gap-3">
-      <div className="p-2 rounded-lg bg-purple-600/20">
-        <Icon size={18} className="text-purple-400" />
+const SettingsCard = ({ icon: Icon, title, description, children }) => (
+  <section className="overflow-hidden rounded-2xl border border-white/8 bg-[#101827]/80">
+    <div className="flex items-center gap-4 border-b border-white/6 p-5 sm:p-6">
+      <div className="rounded-xl border border-blue-400/10 bg-blue-500/10 p-3">
+        <Icon size={21} className="text-blue-400" />
       </div>
+
       <div>
-        <h3 className="font-semibold">{title}</h3>
-        <p className="text-xs text-gray-400">{desc}</p>
+        <h2 className="font-semibold text-white">{title}</h2>
+
+        <p className="mt-1 text-xs leading-5 text-slate-400">{description}</p>
       </div>
     </div>
+
+    <div className="divide-y divide-white/6 px-5 sm:px-6">{children}</div>
+  </section>
+);
+
+const SettingRow = ({ title, description, children }) => (
+  <div className="flex flex-wrap items-center justify-between gap-4 py-5">
+    <div className="min-w-0 flex-1">
+      <h3 className="text-sm font-medium text-slate-200">{title}</h3>
+
+      <p className="mt-1 text-xs leading-5 text-slate-500">{description}</p>
+    </div>
+
     {children}
   </div>
 );
 
 const SettingsPage = () => {
-  const [language, setLanguage] = useState("English");
-  const [multiLang, setMultiLang] = useState(true);
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [dailyReports, setDailyReports] = useState(false);
-  const [twoFA, setTwoFA] = useState(false);
-  const [animations, setAnimations] = useState(true);
-  const [compact, setCompact] = useState(false);
+  const settings = useSettingsStore();
+
+  const { voiceEnabled, toggleVoice } = useChatStore();
+
+  const [form, setForm] = useState({
+    language: settings.language,
+    compactMode: settings.compactMode,
+    animations: settings.animations,
+    showTimestamps: settings.showTimestamps,
+    showSuggestions: settings.showSuggestions,
+    showResponseTime: settings.showResponseTime,
+    speechRate: settings.speechRate,
+    voiceEnabled,
+  });
+
+  const update = (key, value) => {
+    setForm((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+  };
+
+  const saveSettings = () => {
+    const { voiceEnabled: selectedVoice, ...preferences } = form;
+
+    settings.updateSettings(preferences);
+
+    if (selectedVoice !== voiceEnabled) {
+      toggleVoice();
+    }
+
+    toast.success("Preferences saved.");
+  };
+
+  const resetSettings = () => {
+    settings.resetSettings();
+
+    if (voiceEnabled) {
+      toggleVoice();
+    }
+
+    setForm({
+      language: "en-IN",
+      compactMode: false,
+      animations: true,
+      showTimestamps: true,
+      showSuggestions: true,
+      showResponseTime: true,
+      speechRate: 1,
+      voiceEnabled: false,
+    });
+
+    toast.success("Default preferences restored.");
+  };
+
+  const toggleOptions = [
+    {
+      key: "showTimestamps",
+      title: "Message timestamps",
+      description: "Show the time beside each message.",
+    },
+    {
+      key: "showSuggestions",
+      title: "Suggested questions",
+      description: "Show related questions after responses.",
+    },
+    {
+      key: "showResponseTime",
+      title: "Response time",
+      description: "Display backend response duration.",
+    },
+  ];
 
   return (
-    <div className="p-4 sm:p-6 z-10 max-w-3xl space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <div className="p-3 rounded-xl bg-purple-600/20">
-          <SettingsIcon className="text-purple-400" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">Settings</h1>
-          <p className="text-gray-400 text-sm">
-            Configure CampusBot preferences
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-4xl space-y-6 py-7 sm:py-10">
+      <header className="mb-8">
+        <div className="mb-3 flex items-center gap-2 text-blue-400">
+          <Settings2 size={17} />
 
-      {/* Language */}
-      <Card
-        icon={Globe}
-        title="Language Settings"
-        desc="Configure chatbot language preferences"
-      >
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Default Language</span>
-          <select
-            value={language}
-            onChange={(e) => setLanguage(e.target.value)}
-            className="bg-[#0a0518] border border-white/10 rounded-lg px-3 py-1.5 text-sm"
-          >
-            <option>English</option>
-            <option>Hindi</option>
-            <option>Bengali</option>
-          </select>
-        </div>
-
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Multi-language Support</span>
-          <Toggle
-            enabled={multiLang}
-            onChange={() => setMultiLang(!multiLang)}
-          />
-        </div>
-      </Card>
-
-      {/* Notifications */}
-      <Card
-        icon={Bell}
-        title="Notifications"
-        desc="Manage notification preferences"
-      >
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Email Alerts</span>
-          <Toggle
-            enabled={emailAlerts}
-            onChange={() => setEmailAlerts(!emailAlerts)}
-          />
-        </div>
-
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Daily Reports</span>
-          <Toggle
-            enabled={dailyReports}
-            onChange={() => setDailyReports(!dailyReports)}
-          />
-        </div>
-      </Card>
-
-      {/* Security */}
-      <Card
-        icon={ShieldCheck}
-        title="Security"
-        desc="Security and access settings"
-      >
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">
-            Two-Factor Authentication
+          <span className="text-xs font-semibold uppercase tracking-[0.18em]">
+            Preferences
           </span>
-          <Toggle enabled={twoFA} onChange={() => setTwoFA(!twoFA)} />
         </div>
 
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Session Timeout</span>
-          <select className="bg-[#0a0518] border border-white/10 rounded-lg px-3 py-1.5 text-sm">
-            <option>15 minutes</option>
-            <option selected>30 minutes</option>
-            <option>60 minutes</option>
+        <h1 className="text-3xl font-semibold tracking-tight text-white">
+          Settings
+        </h1>
+
+        <p className="mt-2 text-sm text-slate-400">
+          Personalize your CampusBot experience on this device.
+        </p>
+      </header>
+
+      <SettingsCard
+        icon={Globe}
+        title="Language & voice"
+        description="Customize microphone input and spoken responses."
+      >
+        <SettingRow
+          title="Speech language"
+          description="Preferred language for voice features."
+        >
+          <select
+            value={form.language}
+            onChange={(event) => update("language", event.target.value)}
+            aria-label="Speech language"
+            className="rounded-xl border border-white/10 bg-[#0b1220] px-4 py-2.5 text-sm text-white"
+          >
+            <option value="en-IN">English (India)</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="bn-IN">Bengali</option>
           </select>
-        </div>
-      </Card>
+        </SettingRow>
 
-      {/* Appearance */}
-      <Card
+        <SettingRow
+          title="Automatic voice replies"
+          description="Read CampusBot responses aloud."
+        >
+          <Toggle
+            label="Automatic voice replies"
+            enabled={form.voiceEnabled}
+            onChange={() => update("voiceEnabled", !form.voiceEnabled)}
+          />
+        </SettingRow>
+
+        <SettingRow
+          title="Speech speed"
+          description="Adjust the reading speed."
+        >
+          <div className="flex items-center gap-3">
+            <AudioLines size={17} className="text-blue-400" />
+
+            <input
+              type="range"
+              min="0.5"
+              max="1.5"
+              step="0.1"
+              value={form.speechRate}
+              aria-label="Speech speed"
+              onChange={(event) =>
+                update("speechRate", Number(event.target.value))
+              }
+              className="w-28 accent-blue-500"
+            />
+
+            <span className="w-10 text-sm text-blue-300">
+              {form.speechRate.toFixed(1)}x
+            </span>
+          </div>
+        </SettingRow>
+      </SettingsCard>
+
+      <SettingsCard
         icon={Palette}
         title="Appearance"
-        desc="Customize the look and feel"
+        description="Control spacing and interface motion."
       >
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Compact Mode</span>
-          <Toggle enabled={compact} onChange={() => setCompact(!compact)} />
-        </div>
-
-        <div className="flex justify-between items-center">
-          <span className="text-sm text-gray-300">Animations</span>
+        <SettingRow
+          title="Compact mode"
+          description="Reduce spacing between chat messages."
+        >
           <Toggle
-            enabled={animations}
-            onChange={() => setAnimations(!animations)}
+            label="Compact mode"
+            enabled={form.compactMode}
+            onChange={() => update("compactMode", !form.compactMode)}
           />
-        </div>
-      </Card>
+        </SettingRow>
 
-      {/* Actions */}
-      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-2">
-        <button className="flex items-center gap-2 px-4 py-2 border border-white/10 rounded-lg text-sm hover:bg-white/5 transition">
-          <RotateCcw size={16} /> Reset to Defaults
+        <SettingRow
+          title="Interface animations"
+          description="Enable transitions and animated effects."
+        >
+          <Toggle
+            label="Interface animations"
+            enabled={form.animations}
+            onChange={() => update("animations", !form.animations)}
+          />
+        </SettingRow>
+      </SettingsCard>
+
+      <SettingsCard
+        icon={MessageSquare}
+        title="Conversation"
+        description="Choose what appears in your chats."
+      >
+        {toggleOptions.map((item) => (
+          <SettingRow
+            key={item.key}
+            title={item.title}
+            description={item.description}
+          >
+            <Toggle
+              label={item.title}
+              enabled={form[item.key]}
+              onChange={() => update(item.key, !form[item.key])}
+            />
+          </SettingRow>
+        ))}
+      </SettingsCard>
+
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <button
+          onClick={resetSettings}
+          className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-5 py-3 text-sm text-slate-300 hover:bg-white/5"
+        >
+          <RotateCcw size={17} />
+          Reset to defaults
         </button>
-        <button className="flex items-center gap-2 px-5 py-2 bg-linear-to-r from-purple-600 to-cyan-500 rounded-lg text-sm font-medium shadow-lg shadow-purple-500/30">
-          <Save size={16} /> Save Changes
+
+        <button
+          onClick={saveSettings}
+          className="primary-button flex items-center justify-center gap-2 px-6 py-3 text-sm font-medium"
+        >
+          <Save size={17} />
+          Save changes
         </button>
+      </div>
+
+      <div className="flex items-center justify-center gap-2 pb-5 text-xs text-slate-500">
+        <Volume2 size={14} />
+        Voice availability depends on your browser and device.
       </div>
     </div>
   );

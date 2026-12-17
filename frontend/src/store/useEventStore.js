@@ -1,124 +1,125 @@
 import { create } from "zustand";
-import axios from "axios";
+import toast from "react-hot-toast";
+import api from "../utils/api";
 
-const API = import.meta.env.VITE_API_URL;
+let requestVersion = 0;
 
-// normalize today to midnight
-const getTodayStart = () => {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
-};
-
-export const useEventStore = create((set) => ({
-  upcoming: [],
-  past: [],
-  calendarEvents: [],
+export const useEventStore = create((set, get) => ({
+  events: [],
   loading: false,
+  actionLoading: false,
+  error: null,
 
-  // fetch event
-  fetchUpcomingEvents: async () => {
+  fetchEvents: async () => {
+    const version = ++requestVersion;
+
     try {
-      set({ loading: true });
-      const res = await axios.get(`${API}/api/events/upcoming`, {
-        withCredentials: true,
-      });
-      set({ upcoming: res.data });
-    } catch (err) {
-      console.error("Fetch upcoming events failed", err);
+      set({ loading: true, error: null });
+
+      const [upcoming, past] = await Promise.all([
+        api.get("/events/upcoming"),
+        api.get("/events/past"),
+      ]);
+
+      const allEvents = [...upcoming.data, ...past.data];
+
+      const uniqueEvents = [
+        ...new Map(allEvents.map((event) => [event._id, event])).values(),
+      ];
+
+      if (version === requestVersion) {
+        set({ events: uniqueEvents });
+      }
+    } catch (error) {
+      if (version === requestVersion) {
+        set({
+          error: error.userMessage || "Unable to load events",
+        });
+      }
     } finally {
-      set({ loading: false });
+      if (version === requestVersion) {
+        set({ loading: false });
+      }
     }
   },
 
-  // fetch past
-  fetchPastEvents: async () => {
+  createEvent: async (payload) => {
+    if (get().actionLoading) return false;
+
     try {
-      set({ loading: true });
-      const res = await axios.get(`${API}/api/events/past`, {
-        withCredentials: true,
-      });
-      set({ past: res.data });
-    } catch (err) {
-      console.error("Fetch past events failed", err);
+      set({ actionLoading: true });
+
+      const { data } = await api.post("/events", payload);
+
+      requestVersion++;
+
+      set((state) => ({
+        events: [...state.events, data.event],
+        loading: false,
+      }));
+
+      toast.success("Event created successfully");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to create event");
+      return false;
     } finally {
-      set({ loading: false });
+      set({ actionLoading: false });
     }
   },
 
-  // fetch calendar
-  fetchCalendarEvents: async (month, year) => {
+  updateEvent: async (id, payload) => {
+    if (get().actionLoading) return false;
+
     try {
-      set({ loading: true });
-      const res = await axios.get(
-        `${API}/api/events/calendar?month=${month}&year=${year}`,
-        { withCredentials: true }
-      );
-      set({ calendarEvents: res.data });
-    } catch (err) {
-      console.error("Fetch calendar events failed", err);
+      set({ actionLoading: true });
+
+      const { data } = await api.put(`/events/${id}`, payload);
+
+      requestVersion++;
+
+      set((state) => ({
+        events: state.events.map((event) =>
+          event._id === id ? data.event : event,
+        ),
+        loading: false,
+      }));
+
+      toast.success("Event updated successfully");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to update event");
+      return false;
     } finally {
-      set({ loading: false });
+      set({ actionLoading: false });
     }
   },
 
-  //  create event
-  createEvent: async (data) => {
-    const res = await axios.post(`${API}/api/events`, data, {
-      withCredentials: true,
-    });
-
-    const event = res.data.event;
-    const today = getTodayStart();
-
-    set((state) => {
-      const isUpcoming = new Date(event.date) >= today;
-
-      return {
-        upcoming: isUpcoming ? [event, ...state.upcoming] : state.upcoming,
-        past: !isUpcoming ? [event, ...state.past] : state.past,
-        calendarEvents: [...state.calendarEvents, event],
-      };
-    });
-
-    return true;
-  },
-
-  //  update event
-  updateEvent: async (id, data) => {
-    const res = await axios.put(`${API}/api/events/${id}`, data, {
-      withCredentials: true,
-    });
-
-    const event = res.data.event;
-    const today = getTodayStart();
-    const isUpcoming = new Date(event.date) >= today;
-
-    set((state) => ({
-      upcoming: isUpcoming
-        ? [event, ...state.upcoming.filter((e) => e._id !== id)]
-        : state.upcoming.filter((e) => e._id !== id),
-
-      past: !isUpcoming
-        ? [event, ...state.past.filter((e) => e._id !== id)]
-        : state.past.filter((e) => e._id !== id),
-
-      calendarEvents: state.calendarEvents.map((e) =>
-        e._id === id ? event : e
-      ),
-    }));
-  },
-
-  // delet event
   deleteEvent: async (id) => {
-    await axios.delete(`${API}/api/events/${id}`, {
-      withCredentials: true,
-    });
+    if (get().actionLoading) return false;
 
-    set((state) => ({
-      upcoming: state.upcoming.filter((e) => e._id !== id),
-      past: state.past.filter((e) => e._id !== id),
-      calendarEvents: state.calendarEvents.filter((e) => e._id !== id),
-    }));
+    try {
+      set({ actionLoading: true });
+
+      await api.delete(`/events/${id}`);
+
+      requestVersion++;
+
+      set((state) => ({
+        events: state.events.filter((event) => event._id !== id),
+        loading: false,
+      }));
+
+      toast.success("Event deleted successfully");
+
+      return true;
+    } catch (error) {
+      toast.error(error.userMessage || "Failed to delete event");
+      return false;
+    } finally {
+      set({ actionLoading: false });
+    }
   },
 }));

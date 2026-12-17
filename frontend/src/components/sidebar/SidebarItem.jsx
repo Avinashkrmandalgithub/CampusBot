@@ -1,42 +1,41 @@
 import { NavLink } from "react-router-dom";
 
-const SidebarItem = ({ icon: Icon, label, to, collapsed, onClick }) => {
+const SidebarItem = ({ icon: Icon, label, to, collapsed = false, onClick }) => {
   return (
     <NavLink
       to={to}
       onClick={onClick}
-      className={({ isActive }) =>
-        `
-        group relative flex items-center gap-3
-        p-3 rounded-lg
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      className={({ isActive }) => `
+        group relative flex items-center
+        ${collapsed ? "justify-center px-2" : "gap-3 px-3"}
+        min-h-11 rounded-xl
+        text-sm font-medium
         transition-all duration-200
         ${
           isActive
-            ? "bg-[#2d2159] text-purple-300 ring-1 ring-cyan-400/40"
-            : "text-gray-400 hover:bg-white/5"
+            ? "bg-blue-500/12 text-blue-300"
+            : "text-slate-400 hover:bg-white/5 hover:text-white"
         }
-        ${collapsed ? "justify-center" : ""}
-        `
-      }
+      `}
     >
-      <Icon size={20} className="shrink-0" />
+      {({ isActive }) => (
+        <>
+          {isActive && (
+            <span className="absolute left-0 h-5 w-0.75 rounded-full bg-blue-400 shadow-[0_0_12px_#3b82f6]" />
+          )}
 
-      {!collapsed && <span className="text-sm whitespace-nowrap">{label}</span>}
+          <Icon
+            size={19}
+            strokeWidth={1.8}
+            className={`shrink-0 ${
+              isActive ? "text-blue-400" : "group-hover:text-blue-300"
+            }`}
+          />
 
-      {/* Tooltip (desktop only) */}
-      {collapsed && (
-        <span
-          className="
-            hidden lg:block
-            absolute left-full ml-3 px-3 py-1.5
-            bg-[#1a1333] border border-white/10
-            rounded-md text-xs whitespace-nowrap
-            opacity-0 group-hover:opacity-100
-            transition z-50
-          "
-        >
-          {label}
-        </span>
+          {!collapsed && <span className="truncate">{label}</span>}
+        </>
       )}
     </NavLink>
   );

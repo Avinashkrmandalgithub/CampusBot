@@ -54,7 +54,10 @@ export const updateFaq = async (req, res) => {
     const faq = await faqModel.findByIdAndUpdate(
       id,
       { question, answer, category, tags },
-      { new: true }
+      {
+        returnDocument: "after",
+        runValidators: true,
+      },
     );
 
     if (!faq) {
