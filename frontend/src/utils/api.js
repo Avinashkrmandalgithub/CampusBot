@@ -1,16 +1,20 @@
 import axios from "axios";
 
-const BASE_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:5000" : "")
+const developmentURL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
 )
   .replace(/\/+$/, "")
   .replace(/\/api$/, "");
 
 const api = axios.create({
-  baseURL: `${BASE_URL}/api`,
+  baseURL: import.meta.env.DEV
+    ? `${developmentURL}/api`
+    : "/api",
+
   withCredentials: true,
+
   timeout: 45000,
+
   headers: {
     Accept: "application/json",
   },
@@ -34,7 +38,9 @@ api.interceptors.response.use(
       409: "This record already exists.",
       429: "Too many requests. Please wait.",
       500: "Something went wrong on the server.",
+      502: "Server temporarily unavailable.",
       503: "Service temporarily unavailable.",
+      504: "Server response timed out.",
     };
 
     if (error.code === "ECONNABORTED") {
@@ -49,7 +55,7 @@ api.interceptors.response.use(
     }
 
     return Promise.reject(error);
-  },
+  }
 );
 
 export default api;

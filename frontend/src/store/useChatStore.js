@@ -181,6 +181,41 @@ export const useChatStore = create((set, get) => ({
         return false;
       }
 
+      const expiredConversation =
+        currentConversationId &&
+        error.response?.status === 404 &&
+        error.response?.data?.error === "Conversation not found or expired";
+
+      if (expiredConversation) {
+        const notice =
+          "This conversation has expired. Tap Try again to start a new chat without the previous context.";
+
+        set((state) => ({
+          conversationId: null,
+          conversationTitle: "",
+          context: null,
+          loading: false,
+          error: notice,
+
+          messages: [
+            ...state.messages.slice(-1),
+            {
+              id: crypto.randomUUID(),
+              role: "bot",
+              text: notice,
+              time: new Date(),
+              isError: true,
+              retryMessage: text,
+              suggestions: [],
+            },
+          ],
+        }));
+
+        void get().fetchConversations();
+
+        return false;
+      }
+
       const errorMessage =
         error.userMessage || "Unable to send message. Please try again.";
 
