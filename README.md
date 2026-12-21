@@ -190,16 +190,4 @@ Contributions are welcome! Please read our
 ## Security
 
 For responsible vulnerability disclosure, please refer
-to our [Security Policy](SECURITY.md).## License
-
-CampusBot is licensed under the [MIT License](LICENSE).
-
-## Contributing
-
-Contributions are welcome! Please read our
-[Contribution Guidelines](CONTRIBUTING.md).
-
-## Security
-
-For responsible vulnerability disclosure, please refer
 to our [Security Policy](SECURITY.md).
