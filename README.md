@@ -176,3 +176,30 @@ These results describe development runs. The 27 cases check expected matches and
 The [live app](https://campusbot-ai.vercel.app/chat) uses Vercel. For a separate deployment, point the frontend's `/api` rewrite at your own backend and keep it ahead of the React Router fallback. Set the backend's `CLIENT_URL` to the deployed frontend origin and configure production secrets in the hosting environment.
 
 After deployment, start a chat, send a follow-up and refresh the page. If the conversation disappears, check that both requests use the same API origin and that the browser sends the session cookie. Verify admin login and dashboard access separately.
+
+
+## License
+
+CampusBot is licensed under the [MIT License](LICENSE).
+
+## Contributing
+
+Contributions are welcome! Please read our
+[Contribution Guidelines](CONTRIBUTING.md).
+
+## Security
+
+For responsible vulnerability disclosure, please refer
+to our [Security Policy](SECURITY.md).## License
+
+CampusBot is licensed under the [MIT License](LICENSE).
+
+## Contributing
+
+Contributions are welcome! Please read our
+[Contribution Guidelines](CONTRIBUTING.md).
+
+## Security
+
+For responsible vulnerability disclosure, please refer
+to our [Security Policy](SECURITY.md).
